@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Garden For You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500;1,600&family=Cormorant+Garamond:ital@0;1&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#f6efe4;
+    --ink-soft:rgba(246,239,228,0.72);
+    --amber:#e8b36a;
+    --panel-bg:rgba(10,12,10,0.86);
+    --panel-border:rgba(246,239,228,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;background:#04050a;overflow:hidden;font-family:'Inter',system-ui,sans-serif;}
+  #stage{position:fixed;inset:0;}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+
+  #textOverlay{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:38%;
+    text-align:center; pointer-events:none;
+    opacity:0; transform:translateY(10px);
+    transition:opacity 1.6s ease, transform 1.6s ease;
+    padding:0 6vw;
+  }
+  #textOverlay.show{opacity:1; transform:translateY(0);}
+  #eyebrow{
+    font-family:'Inter',sans-serif; font-size:12px; letter-spacing:0.32em;
+    text-transform:uppercase; color:var(--amber); opacity:0.85; margin-bottom:14px;
+  }
+  #title{
+    font-family:'Playfair Display',serif; font-style:italic; font-weight:500;
+    font-size:clamp(32px,6vw,58px); color:var(--ink); margin:0 0 18px 0;
+    text-shadow:0 2px 24px rgba(0,0,0,0.6);
+  }
+  .msgline{
+    font-family:'Cormorant Garamond',serif; font-style:italic; font-size:clamp(16px,2.4vw,21px);
+    color:var(--ink-soft); margin:3px 0; line-height:1.5;
+  }
+
+  #personalizeBtn{
+    position:absolute; right:18px; bottom:18px; z-index:10;
+    background:rgba(20,18,14,0.55); backdrop-filter:blur(6px);
+    color:var(--ink); border:1px solid var(--panel-border);
+    padding:10px 16px; border-radius:999px; font-size:13px; letter-spacing:0.02em;
+    cursor:pointer; display:flex; align-items:center; gap:8px;
+    transition:background 0.2s ease, transform 0.2s ease;
+  }
+  #personalizeBtn:hover{background:rgba(20,18,14,0.8); transform:translateY(-1px);}
+
+  #panel{
+    position:absolute; right:18px; bottom:70px; z-index:11; width:min(320px,86vw);
+    background:var(--panel-bg); border:1px solid var(--panel-border); border-radius:16px;
+    padding:18px 18px 16px; backdrop-filter:blur(10px);
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    opacity:0; transform:translateY(8px) scale(0.98); pointer-events:none;
+    transition:opacity 0.2s ease, transform 0.2s ease;
+  }
+  #panel.open{opacity:1; transform:translateY(0) scale(1); pointer-events:auto;}
+  #panel h2{
+    font-family:'Playfair Display',serif; font-style:italic; font-weight:500; font-size:18px;
+    color:var(--ink); margin:0 0 12px 0;
+  }
+  #panel label{
+    display:block; font-size:11px; letter-spacing:0.05em; text-transform:uppercase;
+    color:rgba(246,239,228,0.55); margin:10px 0 5px;
+  }
+  #panel input, #panel textarea{
+    width:100%; background:rgba(255,255,255,0.06); border:1px solid var(--panel-border);
+    border-radius:8px; color:var(--ink); font-family:'Inter',sans-serif; font-size:13px;
+    padding:8px 10px; resize:none; outline:none;
+  }
+  #panel input:focus, #panel textarea:focus{border-color:var(--amber);}
+  .row2{display:flex; gap:10px;}
+  .row2 > div{flex:1;}
+  #panel .actions{display:flex; gap:8px; margin-top:16px;}
+  #panel button.primary{
+    flex:1; background:var(--amber); color:#231605; border:none; border-radius:8px;
+    padding:10px 0; font-size:13px; font-weight:500; cursor:pointer;
+  }
+  #panel button.secondary{
+    background:transparent; color:var(--ink-soft); border:1px solid var(--panel-border);
+    border-radius:8px; padding:10px 12px; font-size:13px; cursor:pointer;
+  }
+  #linkNote{font-size:11px; color:rgba(246,239,228,0.5); margin-top:8px; min-height:14px;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="canvas"></canvas>
+  <div id="textOverlay">
+    <div id="eyebrow"></div>
+    <h1 id="title"></h1>
+    <p class="msgline" id="msg1"></p>
+    <p class="msgline" id="msg2"></p>
+    <p class="msgline" id="msg3"></p>
+  </div>
+
+  <button id="personalizeBtn">🌷 Personalize</button>
+  <div id="panel">
+    <h2>Grow your own</h2>
+    <label>To</label>
+    <input id="inTo" maxlength="24" placeholder="My Love">
+    <label>Occasion</label>
+    <input id="inOccasion" maxlength="28" placeholder="Forever &amp; Always">
+    <div class="row2">
+      <div><label>Roses</label><input id="inRoses" type="number" min="0" max="200" placeholder="89"></div>
+      <div><label>Sunflowers</label><input id="inSun" type="number" min="0" max="200" placeholder="23"></div>
+    </div>
+    <label>Message</label>
+    <textarea id="inMsg2" rows="1" maxlength="60" placeholder="Not one of them will ever wilt."></textarea>
+    <textarea id="inMsg3" rows="1" maxlength="60" style="margin-top:6px;" placeholder="Neither will how I feel about you."></textarea>
+    <div class="actions">
+      <button class="primary" id="plantBtn">Plant it 🌱</button>
+      <button class="secondary" id="linkBtn">Copy link</button>
+    </div>
+    <div id="linkNote"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W*DPR; canvas.height = H*DPR;
+    canvas.style.width = W+'px'; canvas.style.height = H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- state ----------
+  let groundY, flowers=[], grassBlades=[], particles=[], startTime=0, totalGrowDuration=0;
+  const rand = (a,b)=> a + Math.random()*(b-a);
+  const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+  const ROSE_COLORS = ['#e8b4c8','#d46a91','#c73866','#f3cfdd'];
+  const DAISY_COLORS = [ {p:'#fdf6ec',c:'#caa24a'}, {p:'#f4dcc5',c:'#8a5a2b'}, {p:'#f0c9d0',c:'#a8557a'} ];
+  const BACK_COLORS = ['#7a1f3d','#8a2846','#5c1830'];
+
+  function buildGarden(roses, suns){
+    flowers = [];
+    grassBlades = [];
+    particles = [];
+    const margin = W*0.03;
+
+    // back layer: thin sparse stems with small buds (decorative, fixed density)
+    const backCount = Math.round(W/34);
+    for(let i=0;i<backCount;i++){
+      flowers.push({
+        x: rand(margin, W-margin),
+        h: rand(H*0.30, H*0.46),
+        type:'bud',
+        color: pick(BACK_COLORS),
+        size: rand(4,7),
+        delay: rand(0,0.6),
+        sway: rand(0.4,1.2)*(Math.random()<0.5?-1:1),
+        phase: rand(0,6.28)
+      });
+    }
+
+    // front layer: roses
+    for(let i=0;i<roses;i++){
+      flowers.push({
+        x: rand(margin, W-margin),
+        h: rand(H*0.16, H*0.30),
+        type:'rose',
+        color: pick(ROSE_COLORS),
+        size: rand(10,16),
+        delay: rand(0.4,1.6),
+        sway: rand(0.5,1.4)*(Math.random()<0.5?-1:1),
+        phase: rand(0,6.28)
+      });
+    }
+    // sunflowers
+    for(let i=0;i<suns;i++){
+      flowers.push({
+        x: rand(margin, W-margin),
+        h: rand(H*0.20, H*0.34),
+        type:'sun',
+        color:'#f2b705',
+        size: rand(12,18),
+        delay: rand(0.4,1.6),
+        sway: rand(0.5,1.4)*(Math.random()<0.5?-1:1),
+        phase: rand(0,6.28)
+      });
+    }
+    // filler daisies for texture, scaled to garden size
+    const fillerCount = Math.max(10, Math.round((roses+suns)*0.35));
+    for(let i=0;i<fillerCount;i++){
+      const dc = pick(DAISY_COLORS);
+      flowers.push({
+        x: rand(margin, W-margin),
+        h: rand(H*0.12, H*0.24),
+        type:'daisy',
+        color:dc.p, center:dc.c,
+        size: rand(7,11),
+        delay: rand(0.6,1.9),
+        sway: rand(0.5,1.4)*(Math.random()<0.5?-1:1),
+        phase: rand(0,6.28)
+      });
+    }
+    flowers.sort((a,b)=>a.h-b.h); // shorter (further) drawn first
+
+    // grass blades across full width
+    const bladeCount = Math.round(W/6);
+    for(let i=0;i<bladeCount;i++){
+      grassBlades.push({
+        x: rand(-10, W+10),
+        h: rand(H*0.05, H*0.14),
+        w: rand(2,4),
+        sway: rand(0.3,0.9)*(Math.random()<0.5?-1:1),
+        phase: rand(0,6.28),
+        delay: rand(0,0.5),
+        shade: rand(0.7,1)
+      });
+    }
+
+    // ambient particles
+    for(let i=0;i<40;i++){
+      particles.push({
+        x: rand(0,W), y: rand(H*0.1,H*0.75),
+        r: rand(0.6,1.8),
+        phase: rand(0,6.28),
+        speed: rand(0.15,0.4),
+        drift: rand(-0.15,0.15)
+      });
+    }
+
+    totalGrowDuration = Math.max(...flowers.map(f=>f.delay)) + 2.6;
+    startTime = performance.now();
+    document.getElementById('textOverlay').classList.remove('show');
+  }
+
+  function ease(t){ return t<0?0 : t>1?1 : t*t*(3-2*t); }
+
+  function drawBackground(t){
+    ctx.clearRect(0,0,W,H);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#05060b');
+    g.addColorStop(0.6,'#070a0a');
+    g.addColorStop(1,'#0a0d08');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    const glow = ctx.createRadialGradient(W*0.5, H*0.5, 10, W*0.5, H*0.5, W*0.42);
+    glow.addColorStop(0, 'rgba(232,160,90,0.16)');
+    glow.addColorStop(1, 'rgba(232,160,90,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  function drawParticles(t){
+    particles.forEach(p=>{
+      const twinkle = 0.35 + 0.45*Math.abs(Math.sin(t*p.speed*2 + p.phase));
+      const y = p.y - ( (t*p.speed*10) % (H*0.6) );
+      const x = p.x + Math.sin(t*0.3+p.phase)*14;
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(255,224,170,${twinkle.toFixed(2)})`;
+      ctx.arc(x, y, p.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+  }
+
+  function drawGrass(t){
+    grassBlades.forEach(b=>{
+      const g = ease((t-b.delay)/0.9);
+      if(g<=0) return;
+      const h = b.h*g;
+      const sway = Math.sin(t*0.9 + b.phase)*b.sway*6;
+      ctx.beginPath();
+      ctx.moveTo(b.x, groundY);
+      ctx.quadraticCurveTo(b.x+sway*0.5, groundY-h*0.6, b.x+sway, groundY-h);
+      ctx.lineWidth = b.w*(0.4+0.6*g);
+      ctx.strokeStyle = `rgba(${20+b.shade*15},${48+b.shade*30},${28+b.shade*14},${0.85})`;
+      ctx.lineCap='round';
+      ctx.stroke();
+    });
+  }
+
+  function drawStem(x, sway, h, color){
+    ctx.beginPath();
+    ctx.moveTo(x, groundY);
+    ctx.quadraticCurveTo(x+sway*0.5, groundY-h*0.55, x+sway, groundY-h);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = color || '#1f4a2a';
+    ctx.lineCap='round';
+    ctx.stroke();
+    return {tx:x+sway, ty:groundY-h};
+  }
+
+  function drawRose(x,y,size,color){
+    for(let i=0;i<3;i++){
+      ctx.beginPath();
+      const s = size*(1-i*0.22);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.9 - i*0.15;
+      for(let a=0;a<6;a++){
+        const ang = (a/6)*Math.PI*2 + i*0.4;
+        const px = x + Math.cos(ang)*s*0.5;
+        const py = y + Math.sin(ang)*s*0.5;
+        ctx.moveTo(px+s*0.32,py);
+        ctx.ellipse(px,py,s*0.34,s*0.24,ang,0,Math.PI*2);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    ctx.beginPath();
+    ctx.fillStyle = '#6b1030';
+    ctx.arc(x,y,size*0.14,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  function drawSunflower(x,y,size,color){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.fillStyle = color;
+    for(let a=0;a<12;a++){
+      ctx.save();
+      ctx.rotate((a/12)*Math.PI*2);
+      ctx.beginPath();
+      ctx.ellipse(0,-size*0.72,size*0.26,size*0.5,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.fillStyle = '#5b3a1e';
+    ctx.arc(0,0,size*0.42,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDaisy(x,y,size,color,center){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.fillStyle = color;
+    for(let a=0;a<8;a++){
+      ctx.save();
+      ctx.rotate((a/8)*Math.PI*2);
+      ctx.beginPath();
+      ctx.ellipse(0,-size*0.6,size*0.18,size*0.4,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.fillStyle = center;
+    ctx.arc(0,0,size*0.3,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBud(x,y,size,color){
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x,y,size*0.5,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  function drawFlowers(t){
+    flowers.forEach(f=>{
+      const stemG = ease((t-f.delay)/1.1);
+      if(stemG<=0) return;
+      const sway = Math.sin(t*0.7+f.phase)*f.sway*8;
+      const h = f.h*stemG;
+      const stemColor = f.type==='bud' ? 'rgba(30,70,40,0.65)' : '#1f4a2a';
+      const {tx,ty} = drawStem(f.x, sway, h, stemColor);
+      const bloomG = ease((t-f.delay-0.9)/1.0);
+      if(bloomG<=0) return;
+      const s = f.size*bloomG;
+      if(f.type==='rose') drawRose(tx,ty,s,f.color);
+      else if(f.type==='sun') drawSunflower(tx,ty,s,f.color);
+      else if(f.type==='daisy') drawDaisy(tx,ty,s,f.color,f.center);
+      else drawBud(tx,ty,s,f.color);
+    });
+  }
+
+  function frame(now){
+    const t = (now-startTime)/1000;
+    groundY = H*0.92;
+    drawBackground(t);
+    drawParticles(t);
+    drawGrass(t);
+    drawFlowers(t);
+    if(t > totalGrowDuration){
+      document.getElementById('textOverlay').classList.add('show');
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- personalization ----------
+  function readParams(){
+    const p = new URLSearchParams(location.search);
+    return {
+      to: p.get('to') || 'My Love Rimjim',
+      occasion: p.get('occasion') || 'Forever & Always',
+      roses: clampInt(p.get('roses'), 89),
+      suns: clampInt(p.get('sunflowers'), 23),
+      msg2: p.get('msg2') || 'Not one of them will ever wilt.',
+      msg3: p.get('msg3') || 'Neither will how I feel about you.'
+    };
+  }
+  function clampInt(v, def){
+    const n = parseInt(v,10);
+    if(isNaN(n)) return def;
+    return Math.max(0, Math.min(200, n));
+  }
+
+  function applyText(state){
+    document.getElementById('eyebrow').textContent = state.occasion;
+    document.getElementById('title').textContent = state.to;
+    document.getElementById('msg1').textContent = `I planted ${state.roses} roses and ${state.suns} sunflowers for you.`;
+    document.getElementById('msg2').textContent = state.msg2;
+    document.getElementById('msg3').textContent = state.msg3;
+  }
+
+  function plant(state){
+    applyText(state);
+    resize();
+    buildGarden(state.roses, state.suns);
+  }
+
+  let current = readParams();
+  resize();
+  plant(current);
+  requestAnimationFrame(frame);
+
+  // ---------- panel wiring ----------
+  const panel = document.getElementById('panel');
+  const btn = document.getElementById('personalizeBtn');
+  btn.addEventListener('click', ()=>{
+    document.getElementById('inTo').value = current.to;
+    document.getElementById('inOccasion').value = current.occasion;
+    document.getElementById('inRoses').value = current.roses;
+    document.getElementById('inSun').value = current.suns;
+    document.getElementById('inMsg2').value = current.msg2;
+    document.getElementById('inMsg3').value = current.msg3;
+    panel.classList.toggle('open');
+  });
+
+  document.getElementById('plantBtn').addEventListener('click', ()=>{
+    current = {
+      to: document.getElementById('inTo').value.trim() || 'My Love Rimjim',
+      occasion: document.getElementById('inOccasion').value.trim() || 'Forever & Always',
+      roses: clampInt(document.getElementById('inRoses').value, 89),
+      suns: clampInt(document.getElementById('inSun').value, 23),
+      msg2: document.getElementById('inMsg2').value.trim() || 'Not one of them will ever wilt.',
+      msg3: document.getElementById('inMsg3').value.trim() || 'Neither will how I feel about you.'
+    };
+    const params = new URLSearchParams({
+      to: current.to, occasion: current.occasion,
+      roses: current.roses, sunflowers: current.suns,
+      msg2: current.msg2, msg3: current.msg3
+    });
+    history.replaceState(null,'','?'+params.toString());
+    plant(current);
+    panel.classList.remove('open');
+  });
+
+  document.getElementById('linkBtn').addEventListener('click', async ()=>{
+    const note = document.getElementById('linkNote');
+    try{
+      await navigator.clipboard.writeText(location.href);
+      note.textContent = 'Link copied ✓';
+    }catch(e){
+      note.textContent = location.href;
+    }
+    setTimeout(()=> note.textContent='', 2500);
+  });
+
+})();
+</script>
+</body>
+</html>
